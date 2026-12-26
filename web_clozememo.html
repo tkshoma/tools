@@ -130,11 +130,14 @@
           <div class="flex flex-wrap items-center gap-2">
             <!-- モード切替タブ -->
             <div class="inline-flex bg-slate-100 p-1 rounded-xl">
-              <button id="tabStudyBtn" onclick="switchView('study')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition">
+              <button id="tabStudyBtn" onclick="switchView('study')" class="px-3 py-1.5 text-sm font-medium rounded-lg transition">
                 学習
               </button>
-              <button id="tabListBtn" onclick="switchView('list')" class="px-3.5 py-1.5 text-sm font-medium rounded-lg transition">
+              <button id="tabListBtn" onclick="switchView('list')" class="px-3 py-1.5 text-sm font-medium rounded-lg transition">
                 問題一覧
+              </button>
+              <button id="tabOverviewBtn" onclick="switchView('overview')" class="px-3 py-1.5 text-sm font-medium rounded-lg transition">
+                引きで見る
               </button>
             </div>
             <button onclick="openSplitModal()" class="px-3 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-xl hover:bg-slate-50 transition flex items-center gap-1.5">
@@ -161,9 +164,9 @@
       <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div class="max-w-4xl mx-auto">
 
-          <!-- 並び替えバー（学習・一覧共通） -->
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-            <div class="flex items-center gap-1.5 text-xs text-slate-500">
+          <!-- 並び替え・ページ移動バー（全ビュー共通） -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5 mb-5">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
               <span class="font-medium">並び替え:</span>
               <button onclick="sortActiveDeck('asc')" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-indigo-600 font-medium transition">
                 連番 昇順 (#1→)
@@ -175,8 +178,30 @@
                 シャッフル
               </button>
             </div>
-            <div class="text-xs text-slate-400">
-              この単語帳の次の連番: <span id="nextSeqDisplay" class="font-mono font-semibold text-slate-600">#1</span>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <!-- 前から数えて任意の番号（ページ）へ移動 -->
+              <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
+                <label for="jumpPageInput" class="text-slate-500 font-medium whitespace-nowrap">前から</label>
+                <input
+                  id="jumpPageInput"
+                  type="number"
+                  min="1"
+                  placeholder="1"
+                  onkeydown="if (event.key === 'Enter') jumpToPositionFromInput()"
+                  class="w-14 text-center font-mono text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+                <span class="text-slate-400 whitespace-nowrap">/ <span id="jumpMaxPage">0</span></span>
+                <button
+                  type="button"
+                  onclick="jumpToPositionFromInput()"
+                  class="px-2 py-0.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold rounded transition whitespace-nowrap"
+                >
+                  移動
+                </button>
+              </div>
+              <div class="text-slate-400">
+                次の連番: <span id="nextSeqDisplay" class="font-mono font-semibold text-slate-600">#1</span>
+              </div>
             </div>
           </div>
 
@@ -256,6 +281,15 @@
                     </svg>
                     この問題を編集
                   </button>
+                  <button
+                    onclick="deleteCurrentCard()"
+                    class="px-3.5 py-2 text-sm font-medium rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 transition flex items-center gap-1.5"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    この問題を削除
+                  </button>
                 </div>
               </div>
             </div>
@@ -283,6 +317,24 @@
           <!-- ========== 問題一覧・管理ビュー ========== -->
           <section id="listView" class="hidden space-y-3">
             <div id="cardListContainer" class="space-y-2.5">
+              <!-- JSで動的生成 -->
+            </div>
+          </section>
+
+          <!-- ========== 一覧を引きで見る（俯瞰グリッド）ビュー ========== -->
+          <section id="overviewView" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs">
+              <span class="text-slate-500">カードをクリックすると、その番号のページへ移動して学習を開始します。</span>
+              <button
+                id="overviewRevealToggleBtn"
+                type="button"
+                onclick="toggleOverviewAnswers()"
+                class="px-3 py-1.5 rounded-lg font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition"
+              >
+                答えを表示中（クリックで隠す）
+              </button>
+            </div>
+            <div id="overviewGridContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
               <!-- JSで動的生成 -->
             </div>
           </section>
@@ -618,8 +670,9 @@
     };
 
     // UIの一時状態（localStorageには保存しない）
-    let currentView = 'study'; // 'study' | 'list'
+    let currentView = 'study'; // 'study' | 'list' | 'overview'
     let isAnswerRevealed = false;
+    let overviewRevealAnswers = true; // 引きで見る画面での答え表示状態
     // { deckId, cardSeqId, addedToDeckId?, addedCardSeqId? } 最後尾に送った履歴
     let undoStack = [];
     let currentSplitMode = 'chunk'; // 'chunk' | 'equal' | 'select'
@@ -859,11 +912,19 @@
       renderViewTabs();
       const activeDeck = getActiveDeck();
       document.getElementById('nextSeqDisplay').textContent = activeDeck ? '#' + activeDeck.nextSeqId : '-';
+      const totalCards = activeDeck ? activeDeck.cards.length : 0;
+      document.getElementById('jumpMaxPage').textContent = totalCards;
+      const jumpInput = document.getElementById('jumpPageInput');
+      if (jumpInput) {
+        jumpInput.max = Math.max(1, totalCards);
+      }
 
       if (currentView === 'study') {
         renderStudyView();
-      } else {
+      } else if (currentView === 'list') {
         renderListView();
+      } else {
+        renderOverviewView();
       }
     }
 
@@ -913,20 +974,21 @@
     function renderViewTabs() {
       const studyBtn = document.getElementById('tabStudyBtn');
       const listBtn = document.getElementById('tabListBtn');
+      const overviewBtn = document.getElementById('tabOverviewBtn');
       const studyView = document.getElementById('studyView');
       const listView = document.getElementById('listView');
+      const overviewView = document.getElementById('overviewView');
 
-      if (currentView === 'study') {
-        studyBtn.className = 'px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition';
-        listBtn.className = 'px-3.5 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
-        studyView.classList.remove('hidden');
-        listView.classList.add('hidden');
-      } else {
-        listBtn.className = 'px-3.5 py-1.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition';
-        studyBtn.className = 'px-3.5 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
-        listView.classList.remove('hidden');
-        studyView.classList.add('hidden');
-      }
+      const activeCls = 'px-3 py-1.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition';
+      const inactiveCls = 'px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+
+      studyBtn.className = currentView === 'study' ? activeCls : inactiveCls;
+      listBtn.className = currentView === 'list' ? activeCls : inactiveCls;
+      overviewBtn.className = currentView === 'overview' ? activeCls : inactiveCls;
+
+      studyView.classList.toggle('hidden', currentView !== 'study');
+      listView.classList.toggle('hidden', currentView !== 'list');
+      overviewView.classList.toggle('hidden', currentView !== 'overview');
     }
 
     function renderStudyView() {
@@ -999,14 +1061,22 @@
       container.innerHTML = deck.cards.map((card, idx) => `
         <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-300 transition">
           <div class="flex items-start gap-3 min-w-0">
-            <span class="shrink-0 mt-0.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">
-              #${card.seqId}
-            </span>
+            <div class="shrink-0 mt-0.5 flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700" title="現在の並び順で前から何番目か">
+                ${idx + 1}番目
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700" title="固有連番">
+                #${card.seqId}
+              </span>
+            </div>
             <div class="text-sm text-slate-800 leading-relaxed break-words">
               ${renderClozeHtml(card.text, card.blanks, true, true)}
             </div>
           </div>
           <div class="flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            <button onclick="jumpToPosition(${idx + 1})" title="この問題へ移動して学習" class="px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">
+              ここへ飛ぶ
+            </button>
             <button onclick="moveCardOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="上へ移動" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg disabled:opacity-30">
               ↑
             </button>
@@ -1022,6 +1092,103 @@
           </div>
         </div>
       `).join('');
+    }
+
+    function renderOverviewView() {
+      const deck = getActiveDeck();
+      const container = document.getElementById('overviewGridContainer');
+      const toggleBtn = document.getElementById('overviewRevealToggleBtn');
+
+      if (toggleBtn) {
+        toggleBtn.textContent = overviewRevealAnswers
+          ? '答えを表示中（クリックで隠す）'
+          : '穴を隠して表示中（クリックで答え表示）';
+        toggleBtn.className = overviewRevealAnswers
+          ? 'px-3 py-1.5 rounded-lg font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition'
+          : 'px-3 py-1.5 rounded-lg font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition';
+      }
+
+      if (!deck || deck.cards.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+            問題がありません。「＋ 問題を追加」から登録してください。
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = deck.cards.map((card, idx) => `
+        <div
+          onclick="jumpToPosition(${idx + 1})"
+          class="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-indigo-400 hover:shadow-sm p-3 flex flex-col justify-between gap-2 transition min-h-[112px]"
+          title="クリックして前から${idx + 1}番目のページへ移動"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700">${idx + 1}</span>
+              <span class="text-[10px] font-mono font-semibold text-slate-400">#${card.seqId}</span>
+            </div>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); confirmDeleteCard(${card.seqId})"
+              title="この問題を削除"
+              class="p-1 -mr-1 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded transition"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="text-xs text-slate-700 leading-relaxed break-words overflow-hidden" style="display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;">
+            ${renderClozeHtml(card.text, card.blanks, overviewRevealAnswers, true)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleOverviewAnswers() {
+      overviewRevealAnswers = !overviewRevealAnswers;
+      renderOverviewView();
+    }
+
+    // =========================================================================
+    // ページジャンプ（前から数えて任意の番号へ移動）
+    // =========================================================================
+    function jumpToPositionFromInput() {
+      const input = document.getElementById('jumpPageInput');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) {
+        showToast('移動先の番号を入力してください', 'error');
+        return;
+      }
+      jumpToPosition(val);
+      input.value = '';
+    }
+
+    function jumpToPosition(pos1Based) {
+      const deck = getActiveDeck();
+      if (!deck || deck.cards.length === 0) {
+        showToast('この単語帳には問題がありません', 'error');
+        return;
+      }
+      const total = deck.cards.length;
+      if (pos1Based < 1 || pos1Based > total) {
+        showToast(`1〜${total} の範囲で番号を指定してください`, 'error');
+        return;
+      }
+
+      const idx = pos1Based - 1;
+      if (idx > 0) {
+        // 並び順を保ったまま指定番号が先頭に来るように循環シフト
+        deck.cards = deck.cards.slice(idx).concat(deck.cards.slice(0, idx));
+        undoStack = [];
+      }
+
+      isAnswerRevealed = false;
+      currentView = 'study';
+      saveState();
+      renderAll();
+      showToast(`前から ${pos1Based} 番目（#${deck.cards[0].seqId}）へ移動しました`);
     }
 
     // =========================================================================
@@ -1306,6 +1473,12 @@
       const deck = getActiveDeck();
       if (!deck || deck.cards.length === 0) return;
       openCardModal(deck.cards[0].seqId);
+    }
+
+    function deleteCurrentCard() {
+      const deck = getActiveDeck();
+      if (!deck || deck.cards.length === 0) return;
+      confirmDeleteCard(deck.cards[0].seqId);
     }
 
     function wrapSelectionAsCloze() {
